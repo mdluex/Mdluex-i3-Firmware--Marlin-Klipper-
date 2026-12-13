@@ -30,6 +30,23 @@ Workarounds until a **new nut** is fitted:
 
 After the new nut is fitted, Z-hop can go back to 0.4 mm on all surfaces if travel over tall parts needs it.
 
+### ⚠️ Known issue: noisy hotend thermistor - temporary smoothing (2026-12-14)
+After fitting a **silicone sock** and re-tuning the hotend PID, the hotend temperature reading became noisy: with a 230 °C target it jumped between about 210 and 250 °C, often 10-20 °C within one second, even while the heater was off (a heater block cannot change that fast, so the reading is wrong). Before the sock it held within ±1 °C.
+The PID heater chased the noise, so the real temperature also swung; the hot moments oozed blobs, and on two "younes body" prints the nozzle hit a blob / curled thick bridge at layer 7 and knocked the part off the bed (no brim).
+
+**Hotend temperature smoothing (temporary workaround)** in `Klipper/klipper cfg/ramps_klipper.cfg`, section `[extruder]`:
+```
+smooth_time: 3.0     # Klipper default is 1.0 s
+```
+It averages the reading over 3 s, so the PID reacts less to the noise. It does **not** fix the cause and it makes the heater react a little slower.
+
+**Real fix:** with the printer cold, check that the thermistor is fully seated and clamped in the heater block, that its wires are not pinched under the sock, cut by the block or touching the heater cartridge wires, and that the T0 plug on the RAMPS board and any crimp are tight (if the reading jumps when the cable is wiggled, that is the fault). Replace the thermistor if the wiring is fine.
+
+**To disable the smoothing** once the reading is steady (±1 °C at 230 °C on the Mainsail graph):
+1. Delete the `smooth_time: 3.0` line (and its comment block) from `[extruder]`, in `printer.cfg` on the printer and in `ramps_klipper.cfg` here.
+2. `FIRMWARE_RESTART`.
+3. Run `PID_TUNE_HOTEND` (part fan on, sock fitted), then `SAVE_CONFIG`, and copy the new PID values into the table below.
+
 ### Shared calibration values (Klipper and Marlin use the same numbers)
 
 | Setting | Value |
@@ -38,7 +55,7 @@ After the new nut is fitted, Z-hop can go back to 0.4 mm on all surfaces if trav
 | Max speed / accel | 300 mm/s / 3500 mm/s² |
 | Input shaper | X 80 Hz, Y 45 Hz (MZV on Klipper, ZV on Marlin) - confirmed by test cubes |
 | Pressure advance / Linear Advance K | 0.3 (PLA - confirmed by an A/B test cube; 0.82 caused layer banding) |
-| Hotend PID (Kp / Ki / Kd) | 11.717 / 0.898 / 38.225 (re-tuned with `PID_TUNE_HOTEND`, part fan on) |
+| Hotend PID (Kp / Ki / Kd) | 14.835 / 1.150 / 47.843 (re-tuned with `PID_TUNE_HOTEND` after fitting the silicone sock; measured with the noisy thermistor, re-tune after the fix; Marlin still has the earlier 11.717 / 0.898 / 38.225) |
 | Part fan max | 80 % (`max_power: 0.8` / `FAN_MAX_PWM 204`) - stops the fan out-cooling the heater |
 | Bed PID (Kp / Ki / Kd) | 44.952 / 1.946 / 259.595 |
 | Bed mesh | 5 x 5 (bicubic on Klipper, bilinear on Marlin), fade 1-10 mm |
